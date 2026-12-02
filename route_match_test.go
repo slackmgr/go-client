@@ -59,7 +59,7 @@ func TestMatchRoute_Match(t *testing.T) {
 		gotAuth = r.Header.Get("Authorization")
 
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"routeKey":"payments/a&b","alertType":"security","matched":true,"matchType":"prefix",` +
+		_, _ = w.Write([]byte(`{"routeKey":"payments/a&b","alertType":"security","matched":true,"matchType":"prefix","pattern":"payments/",` +
 			`"rule":{"name":"payments","description":"Payments","owner":"team-payments","alertType":"security",` +
 			`"channel":"C1234567890","channelName":"payments-alerts"}}`))
 	})
@@ -76,6 +76,7 @@ func TestMatchRoute_Match(t *testing.T) {
 		AlertType: "security",
 		Matched:   true,
 		MatchType: types.RouteMatchPrefix,
+		Pattern:   "payments/",
 		Rule: &types.RouteMatchRule{
 			Name:        "payments",
 			Description: "Payments",

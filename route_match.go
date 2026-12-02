@@ -14,7 +14,8 @@ import (
 
 // MatchRoute returns the routing rule that alerts with the given route key and alert type are routed by, as
 // determined by the routing rules of the Slack Manager (GET /mappings/match). alertType may be empty. Use it to
-// find the owner of a route key: [types.RouteMatchRule.Owner].
+// find the owner of a route key: [types.RouteMatchRule.Owner], and the value of the rule that matched it:
+// [types.RouteMatch.Pattern].
 //
 // No matching rule is not an error: the result then has Matched false and no Rule. Note that a rule can match
 // and still have no owner, and that a [types.RouteMatchAll] match means a catch-all rule matched, so the route

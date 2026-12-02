@@ -89,6 +89,7 @@ if match.Matched && match.Rule.Owner != "" && match.MatchType != types.RouteMatc
 - No matching rule is not an error: `Matched` is `false` and `Rule` is `nil`
 - `Rule.Owner` is optional free text (typically a team) and has no default: a matching rule can have no owner
 - `MatchType` is `equals`, `prefix`, `regex` or `matchAll`. A `matchAll` (catch-all) match means the route key is typically not explicitly owned
+- `Pattern` is the exact value, prefix or regular expression of the rule that matched (empty for `matchAll`)
 - Requires the `config:read` scope when the API requires authentication. Retries, timeouts and errors (`*APIError`) work as for `Send`. A server without the endpoint answers 404
 
 ## Migrating from the legacy client library
