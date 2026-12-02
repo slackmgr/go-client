@@ -71,6 +71,26 @@ log.Printf("sent: status=%d duration=%v", meta.StatusCode, meta.Duration)
 
 `Connect` validates the configuration (the base URL must be an absolute `http` or `https` URL), initializes the connection pool, and pings the API (with retries, limited by `WithSendTimeout` when the context has no deadline). It is safe for concurrent use. Once it has succeeded, further calls do nothing. If it fails, the client stays unconnected (`Send` and `Ping` return an error) and `Connect` can be called again. Call `Close` when finished to release idle connections.
 
+### Looking up the owner of a route key
+
+`MatchRoute` returns the routing rule that alerts with a route key (and optional alert type) are routed by, as determined by the routing rules of the Slack Manager (`GET /mappings/match`). Use it to find out which team owns a route key:
+
+```go
+match, err := c.MatchRoute(ctx, "payments-api", "") // alert type is optional
+if err != nil {
+    log.Fatal(err)
+}
+
+if match.Matched && match.Rule.Owner != "" && match.MatchType != types.RouteMatchAll {
+    log.Printf("owned by %s (channel %s)", match.Rule.Owner, match.Rule.Channel)
+}
+```
+
+- No matching rule is not an error: `Matched` is `false` and `Rule` is `nil`
+- `Rule.Owner` is optional free text (typically a team) and has no default: a matching rule can have no owner
+- `MatchType` is `equals`, `prefix`, `regex` or `matchAll`. A `matchAll` (catch-all) match means the route key is typically not explicitly owned
+- Requires the `config:read` scope when the API requires authentication. Retries, timeouts and errors (`*APIError`) work as for `Send`. A server without the endpoint answers 404
+
 ## Migrating from the legacy client library
 
 `SendAlert(ctx, alert)` and `SendAlerts(ctx, alerts)` are available as deprecated wrappers around `Send`, matching the method names of the legacy client library. Alert constructors such as `types.NewErrorAlert()` work the same as in the legacy library.
@@ -82,7 +102,7 @@ Client creation differs and must be updated:
 | `client, err := slacklib.NewAlertClient().Connect(ctx, baseURL, logger, opts...)` | `c := client.New(baseURL, opts...)` followed by `err := c.Connect(ctx)` |
 | `slacklib.RetryCount(n)`, `RetryWaitTime(d)`, `RetryMaxWaitTime(d)` | `client.WithRetryCount(n)`, `WithRetryBackoff(initial, max)`. The default retry count is 3 (legacy: 8) |
 | `logger` argument to `Connect` (`Debugf`, `Infof`, `Errorf`) | `client.WithRequestLogger(logger)` (optional; `Debugf`, `Warnf`, `Errorf`) |
-| `GetMappings(ctx)` | Not available |
+| `GetMappings(ctx)` | Not available. To find the rule (and owner) of a route key, use `MatchRoute(ctx, routeKey, alertType)` |
 
 ## Configuration
 
@@ -101,7 +121,7 @@ All options are provided via `With*` constructor functions.
 | `WithAuthScheme(string)` | `"Bearer"` | Authentication scheme used with `WithAuthToken` and `WithAuthTokenSource` |
 | `WithBasicAuth(username, password string)` | — | HTTP Basic authentication (mutually exclusive with the other auth options) |
 | `WithTimeout(time.Duration)` | `30s` | Timeout of a single HTTP request, i.e. one attempt (1s–5min). A timed out attempt is retried |
-| `WithSendTimeout(time.Duration)` | `2m` | Maximum total time of `Send`/`SendWithResponse`/`Ping`/`Connect`, including retries and waits, when the context has no deadline (0 disables, 1s–1h). A context deadline takes precedence |
+| `WithSendTimeout(time.Duration)` | `2m` | Maximum total time of `Send`/`SendWithResponse`/`MatchRoute`/`Ping`/`Connect`, including retries and waits, when the context has no deadline (0 disables, 1s–1h). A context deadline takes precedence |
 | `WithUserAgent(string)` | `"slack-manager-go-client/<version>"` | `User-Agent` header value. The default uses the module version from the build info (`dev` if unknown) |
 | `WithMaxIdleConns(int)` | `100` | Maximum idle connections across all hosts |
 | `WithMaxConnsPerHost(int)` | `10` | Maximum connections per host (max 100) |
@@ -111,6 +131,7 @@ All options are provided via `With*` constructor functions.
 | `WithTLSConfig(*tls.Config)` | `nil` | Custom TLS configuration for mTLS, custom CAs, etc. The client uses a copy |
 | `WithAlertsEndpoint(string)` | `"alerts"` | API endpoint path for sending alerts |
 | `WithPingEndpoint(string)` | `"ping"` | API endpoint path for health checks |
+| `WithMappingsMatchEndpoint(string)` | `"mappings/match"` | API endpoint path used by `MatchRoute` |
 | `WithAlertClient(string)` | `""` | Client identifier (`Alert.Client`, e.g. the name of your monitoring tool) set on every sent alert that has none. The caller's alerts are not modified. Max 100 characters, checked by `Connect`. When empty, Slack Manager groups alerts by `Username` |
 
 ### Authentication

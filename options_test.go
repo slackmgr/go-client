@@ -94,6 +94,10 @@ func TestNewClientOptions(t *testing.T) {
 		t.Errorf("expected pingEndpoint=ping, got %s", opts.pingEndpoint)
 	}
 
+	if opts.mappingsMatchEndpoint != "mappings/match" {
+		t.Errorf("expected mappingsMatchEndpoint=mappings/match, got %s", opts.mappingsMatchEndpoint)
+	}
+
 	if opts.tlsConfig != nil {
 		t.Errorf("expected tlsConfig=nil, got %v", opts.tlsConfig)
 	}
@@ -811,6 +815,11 @@ func TestOptionsValidate(t *testing.T) {
 			modify:    func(o *Options) { o.pingEndpoint = "" },
 			wantError: "pingEndpoint must not be empty",
 		},
+		{
+			name:      "empty mappingsMatchEndpoint",
+			modify:    func(o *Options) { o.mappingsMatchEndpoint = "" },
+			wantError: "mappingsMatchEndpoint must not be empty",
+		},
 	}
 
 	for _, tt := range tests {
@@ -891,6 +900,34 @@ func TestWithAlertsEndpoint(t *testing.T) {
 
 			if opts.alertsEndpoint != tt.expected {
 				t.Errorf("expected alertsEndpoint=%s, got %s", tt.expected, opts.alertsEndpoint)
+			}
+		})
+	}
+}
+
+func TestWithMappingsMatchEndpoint(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{"valid endpoint", "v2/mappings/match", "v2/mappings/match"},
+		{"empty ignored", "", "mappings/match"},
+		{"whitespace ignored", "   ", "mappings/match"},
+		{"whitespace trimmed", "  api/mappings/match  ", "api/mappings/match"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			opts := newClientOptions()
+			WithMappingsMatchEndpoint(tt.input)(opts)
+
+			if opts.mappingsMatchEndpoint != tt.expected {
+				t.Errorf("expected mappingsMatchEndpoint=%s, got %s", tt.expected, opts.mappingsMatchEndpoint)
 			}
 		})
 	}

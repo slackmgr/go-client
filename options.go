@@ -28,20 +28,21 @@ const (
 	minMaxRateLimitWait     = 1 * time.Second
 	maxMaxRateLimitWait     = 10 * time.Minute
 
-	defaultTimeout         = 30 * time.Second
-	minTimeout             = 1 * time.Second
-	maxTimeout             = 5 * time.Minute
-	defaultMaxIdleConns    = 100
-	defaultMaxConnsPerHost = 10
-	maxMaxConnsPerHost     = 100
-	defaultIdleConnTimeout = 90 * time.Second
-	minIdleConnTimeout     = 1 * time.Second
-	maxIdleConnTimeout     = 5 * time.Minute
-	defaultMaxRedirects    = 10
-	maxMaxRedirects        = 20
-	defaultAuthScheme      = "Bearer"
-	defaultAlertsEndpoint  = "alerts"
-	defaultPingEndpoint    = "ping"
+	defaultTimeout               = 30 * time.Second
+	minTimeout                   = 1 * time.Second
+	maxTimeout                   = 5 * time.Minute
+	defaultMaxIdleConns          = 100
+	defaultMaxConnsPerHost       = 10
+	maxMaxConnsPerHost           = 100
+	defaultIdleConnTimeout       = 90 * time.Second
+	minIdleConnTimeout           = 1 * time.Second
+	maxIdleConnTimeout           = 5 * time.Minute
+	defaultMaxRedirects          = 10
+	maxMaxRedirects              = 20
+	defaultAuthScheme            = "Bearer"
+	defaultAlertsEndpoint        = "alerts"
+	defaultPingEndpoint          = "ping"
+	defaultMappingsMatchEndpoint = "mappings/match"
 )
 
 // Option is a functional option for configuring a [Client].
@@ -50,30 +51,31 @@ type Option func(*Options)
 // Options holds the configuration for a [Client]. Use [Option] functions
 // such as [WithRetryCount] or [WithAuthToken] to customise the defaults.
 type Options struct {
-	retryCount        int
-	retryWaitTime     time.Duration
-	retryMaxWaitTime  time.Duration
-	maxRateLimitWait  time.Duration
-	sendTimeout       time.Duration
-	requestLogger     RequestLogger
-	retryPolicy       func(*resty.Response, error) bool
-	requestHeaders    map[string]string
-	basicAuthUsername string
-	basicAuthPassword string
-	authScheme        string
-	authToken         string
-	authTokenSource   func(ctx context.Context) (string, error)
-	timeout           time.Duration
-	userAgent         string
-	maxIdleConns      int
-	maxConnsPerHost   int
-	idleConnTimeout   time.Duration
-	disableKeepAlive  bool
-	maxRedirects      int
-	tlsConfig         *tls.Config
-	alertsEndpoint    string
-	pingEndpoint      string
-	alertClient       string
+	retryCount            int
+	retryWaitTime         time.Duration
+	retryMaxWaitTime      time.Duration
+	maxRateLimitWait      time.Duration
+	sendTimeout           time.Duration
+	requestLogger         RequestLogger
+	retryPolicy           func(*resty.Response, error) bool
+	requestHeaders        map[string]string
+	basicAuthUsername     string
+	basicAuthPassword     string
+	authScheme            string
+	authToken             string
+	authTokenSource       func(ctx context.Context) (string, error)
+	timeout               time.Duration
+	userAgent             string
+	maxIdleConns          int
+	maxConnsPerHost       int
+	idleConnTimeout       time.Duration
+	disableKeepAlive      bool
+	maxRedirects          int
+	tlsConfig             *tls.Config
+	alertsEndpoint        string
+	pingEndpoint          string
+	mappingsMatchEndpoint string
+	alertClient           string
 }
 
 func newClientOptions() *Options {
@@ -89,16 +91,17 @@ func newClientOptions() *Options {
 			"Content-Type": "application/json",
 			"Accept":       "application/json",
 		},
-		timeout:          defaultTimeout,
-		userAgent:        defaultUserAgent(),
-		maxIdleConns:     defaultMaxIdleConns,
-		maxConnsPerHost:  defaultMaxConnsPerHost,
-		idleConnTimeout:  defaultIdleConnTimeout,
-		disableKeepAlive: false,
-		maxRedirects:     defaultMaxRedirects,
-		authScheme:       defaultAuthScheme,
-		alertsEndpoint:   defaultAlertsEndpoint,
-		pingEndpoint:     defaultPingEndpoint,
+		timeout:               defaultTimeout,
+		userAgent:             defaultUserAgent(),
+		maxIdleConns:          defaultMaxIdleConns,
+		maxConnsPerHost:       defaultMaxConnsPerHost,
+		idleConnTimeout:       defaultIdleConnTimeout,
+		disableKeepAlive:      false,
+		maxRedirects:          defaultMaxRedirects,
+		authScheme:            defaultAuthScheme,
+		alertsEndpoint:        defaultAlertsEndpoint,
+		pingEndpoint:          defaultPingEndpoint,
+		mappingsMatchEndpoint: defaultMappingsMatchEndpoint,
 	}
 }
 
@@ -446,6 +449,17 @@ func WithAlertsEndpoint(endpoint string) Option {
 	}
 }
 
+// WithMappingsMatchEndpoint sets the API endpoint path used by [Client.MatchRoute]. The default is
+// "mappings/match". Empty and whitespace-only values are silently ignored and the default is retained.
+func WithMappingsMatchEndpoint(endpoint string) Option {
+	return func(o *Options) {
+		endpoint = strings.TrimSpace(endpoint)
+		if endpoint != "" {
+			o.mappingsMatchEndpoint = endpoint
+		}
+	}
+}
+
 // WithPingEndpoint sets the API endpoint path used for health checks. The
 // default is "ping". Empty and whitespace-only values are silently ignored
 // and the default is retained.
@@ -573,6 +587,10 @@ func (o *Options) Validate() error {
 
 	if o.pingEndpoint == "" {
 		return errors.New("pingEndpoint must not be empty")
+	}
+
+	if o.mappingsMatchEndpoint == "" {
+		return errors.New("mappingsMatchEndpoint must not be empty")
 	}
 
 	return nil

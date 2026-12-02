@@ -21,6 +21,16 @@
 //	    log.Fatal(err)
 //	}
 //
+// # Route Key Ownership
+//
+// [Client.MatchRoute] returns the routing rule (and its optional owner, typically a team) that alerts with a
+// route key are routed by, so other applications can determine who owns a route key:
+//
+//	match, err := c.MatchRoute(ctx, "payments-api", "")
+//	if err == nil && match.Matched && match.Rule.Owner != "" {
+//	    log.Printf("owned by %s", match.Rule.Owner)
+//	}
+//
 // # Configuration
 //
 // All configuration is supplied as [Option] functions passed to [New].
