@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-02
+
+### Added
+- `MatchRoute(ctx, routeKey, alertType)`: returns the routing rule (`types.RouteMatch`, including the optional owner) that alerts with the route key are routed by, using `GET /mappings/match` of the API (requires the config:read scope). Retried and time limited like `Send`
+- `WithMappingsMatchEndpoint`: the endpoint path used by `MatchRoute` (default `mappings/match`)
+
+### Changed
+- Requires `github.com/slackmgr/types` v0.16.0
+
 ## [0.8.0] - 2026-11-24
 
 ### Changed
@@ -261,7 +270,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `WithTimeout`, `WithUserAgent`, `WithRequestHeader` options
 - `WithRequestLogger`, `WithRetryPolicy` options
 
-[Unreleased]: https://github.com/slackmgr/go-client/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/slackmgr/go-client/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/slackmgr/go-client/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/slackmgr/go-client/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/slackmgr/go-client/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/slackmgr/go-client/compare/v0.6.0...v0.6.1
