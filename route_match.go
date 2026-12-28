@@ -26,17 +26,51 @@ import (
 // when ctx has no deadline. A non-2xx response is returned as an [*APIError]; a server without the endpoint
 // answers 404.
 func (c *Client) MatchRoute(ctx context.Context, routeKey, alertType string) (*types.RouteMatch, error) {
+	result := &types.RouteMatch{}
+
+	if err := c.lookupRoute(ctx, func(o *Options) string { return o.mappingsMatchEndpoint }, routeKey, alertType, result); err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+// ResolveRoute returns the route that a route key belongs to, and the channel that alerts with the route key and
+// alert type are sent to (GET /routes/match). alertType may be empty. Use it to find the owner of a route key:
+// [types.RouteResolutionRoute.Owner].
+//
+// It is only available when the Slack Manager (core v0.48.0 or later) is configured with routes. Otherwise, the
+// server answers 404, which is returned as an [*APIError]. [Client.MatchRoute] works with both routes and routing
+// rules.
+//
+// No matching route is not an error: the result then has no Route, and the channel is a fallback channel. A route
+// can also have no channel for the alert type, in which case Route is set and Fallback is true.
+//
+// Connecting, authentication, retries and timeouts work as for [Client.MatchRoute].
+func (c *Client) ResolveRoute(ctx context.Context, routeKey, alertType string) (*types.RouteResolution, error) {
+	result := &types.RouteResolution{}
+
+	if err := c.lookupRoute(ctx, func(o *Options) string { return o.routesMatchEndpoint }, routeKey, alertType, result); err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+// lookupRoute sends a GET request with the route key and alert type to an endpoint, and decodes the response into
+// result.
+func (c *Client) lookupRoute(ctx context.Context, endpoint func(*Options) string, routeKey, alertType string, result any) error {
 	if c == nil {
-		return nil, errors.New("alert client is nil")
+		return errors.New("alert client is nil")
 	}
 
 	conn := c.conn.Load()
 	if conn == nil {
-		return nil, errors.New("client not connected - call Connect() first")
+		return errors.New("client not connected - call Connect() first")
 	}
 
 	if strings.TrimSpace(routeKey) == "" {
-		return nil, errors.New("route key cannot be empty")
+		return errors.New("route key cannot be empty")
 	}
 
 	query := url.Values{"routeKey": []string{routeKey}}
@@ -44,20 +78,19 @@ func (c *Client) MatchRoute(ctx context.Context, routeKey, alertType string) (*t
 		query.Set("alertType", alertType)
 	}
 
-	path := c.options.mappingsMatchEndpoint + "?" + query.Encode()
+	path := endpoint(c.options) + "?" + query.Encode()
 
 	ctx, cancel := c.withSendTimeout(ctx)
 	defer cancel()
 
 	response, err := c.execute(ctx, conn.client, http.MethodGet, path, nil, true)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	result := &types.RouteMatch{}
 	if err := json.Unmarshal(response.Body(), result); err != nil {
-		return nil, fmt.Errorf("failed to decode route match response: %w", err)
+		return fmt.Errorf("failed to decode route match response: %w", err)
 	}
 
-	return result, nil
+	return nil
 }

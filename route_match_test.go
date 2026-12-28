@@ -287,3 +287,115 @@ func TestMatchRoute_InvalidInput(t *testing.T) {
 		})
 	}
 }
+
+func TestResolveRoute(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		alertType string
+		response  string
+		want      *types.RouteResolution
+	}{
+		{
+			name:      "route",
+			alertType: "security",
+			response: `{"routeKey":"payments/a&b","alertType":"security","route":{"name":"PAY","owner":"team-payments"},"matchType":"prefix",` +
+				`"key":"payments","fallback":false,"channelType":"security","channel":"C1234567890","channelName":"payments-security"}`,
+			want: &types.RouteResolution{
+				RouteKey: "payments/a&b", AlertType: "security", Route: &types.RouteResolutionRoute{Name: "PAY", Owner: "team-payments"},
+				MatchType: types.RouteKeyMatchPrefix, Key: "payments", ChannelType: "security", Channel: "C1234567890", ChannelName: "payments-security",
+			},
+		},
+		{
+			name:     "fallback",
+			response: `{"routeKey":"payments/a&b","alertType":"","fallback":true,"channelType":"default","channel":"C1234567890"}`,
+			want: &types.RouteResolution{
+				RouteKey: "payments/a&b", Fallback: true, ChannelType: types.DefaultChannelType, Channel: "C1234567890",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var gotPath, gotRouteKey, gotAlertType string
+
+			server := newRouteMatchServer(t, func(w http.ResponseWriter, r *http.Request) {
+				gotPath = r.URL.Path
+				gotRouteKey = r.URL.Query().Get("routeKey")
+				gotAlertType = r.URL.Query().Get("alertType")
+				_, _ = w.Write([]byte(tt.response))
+			})
+
+			result, err := connectedRouteClient(t, server.URL).ResolveRoute(context.Background(), "payments/a&b", tt.alertType)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			if !reflect.DeepEqual(tt.want, result) {
+				t.Errorf("expected %+v, got %+v", tt.want, result)
+			}
+
+			if gotPath != "/routes/match" || gotRouteKey != "payments/a&b" || gotAlertType != tt.alertType {
+				t.Errorf("unexpected request: path %q, route key %q, alert type %q", gotPath, gotRouteKey, gotAlertType)
+			}
+		})
+	}
+}
+
+func TestResolveRoute_CustomEndpoint(t *testing.T) {
+	t.Parallel()
+
+	var gotPath string
+
+	server := newRouteMatchServer(t, func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		_, _ = w.Write([]byte(`{}`))
+	})
+
+	c := connectedRouteClient(t, server.URL, WithRoutesMatchEndpoint("v2/routes/match"))
+
+	if _, err := c.ResolveRoute(context.Background(), "a", ""); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if gotPath != "/v2/routes/match" {
+		t.Errorf("expected path /v2/routes/match, got %s", gotPath)
+	}
+}
+
+func TestResolveRoute_NotConfigured(t *testing.T) {
+	t.Parallel()
+
+	server := newRouteMatchServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error":"The server is not configured with routes"}`))
+	})
+
+	result, err := connectedRouteClient(t, server.URL).ResolveRoute(context.Background(), "a", "")
+	if result != nil {
+		t.Errorf("expected nil result, got %+v", result)
+	}
+
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusNotFound {
+		t.Errorf("expected *APIError with status 404, got %v", err)
+	}
+}
+
+func TestResolveRoute_InvalidInput(t *testing.T) {
+	t.Parallel()
+
+	var nilClient *Client
+
+	if _, err := nilClient.ResolveRoute(context.Background(), "a", ""); err == nil {
+		t.Error("expected error for nil client")
+	}
+
+	if _, err := New("http://example.com").ResolveRoute(context.Background(), "a", ""); err == nil {
+		t.Error("expected error for client that is not connected")
+	}
+}

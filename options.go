@@ -43,6 +43,7 @@ const (
 	defaultAlertsEndpoint        = "alerts"
 	defaultPingEndpoint          = "ping"
 	defaultMappingsMatchEndpoint = "mappings/match"
+	defaultRoutesMatchEndpoint   = "routes/match"
 )
 
 // Option is a functional option for configuring a [Client].
@@ -75,6 +76,7 @@ type Options struct {
 	alertsEndpoint        string
 	pingEndpoint          string
 	mappingsMatchEndpoint string
+	routesMatchEndpoint   string
 	alertClient           string
 }
 
@@ -102,6 +104,7 @@ func newClientOptions() *Options {
 		alertsEndpoint:        defaultAlertsEndpoint,
 		pingEndpoint:          defaultPingEndpoint,
 		mappingsMatchEndpoint: defaultMappingsMatchEndpoint,
+		routesMatchEndpoint:   defaultRoutesMatchEndpoint,
 	}
 }
 
@@ -460,6 +463,17 @@ func WithMappingsMatchEndpoint(endpoint string) Option {
 	}
 }
 
+// WithRoutesMatchEndpoint sets the API endpoint path used by [Client.ResolveRoute]. The default is
+// "routes/match". Empty and whitespace-only values are silently ignored and the default is retained.
+func WithRoutesMatchEndpoint(endpoint string) Option {
+	return func(o *Options) {
+		endpoint = strings.TrimSpace(endpoint)
+		if endpoint != "" {
+			o.routesMatchEndpoint = endpoint
+		}
+	}
+}
+
 // WithPingEndpoint sets the API endpoint path used for health checks. The
 // default is "ping". Empty and whitespace-only values are silently ignored
 // and the default is retained.
@@ -591,6 +605,10 @@ func (o *Options) Validate() error {
 
 	if o.mappingsMatchEndpoint == "" {
 		return errors.New("mappingsMatchEndpoint must not be empty")
+	}
+
+	if o.routesMatchEndpoint == "" {
+		return errors.New("routesMatchEndpoint must not be empty")
 	}
 
 	return nil

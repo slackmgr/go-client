@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `ResolveRoute(ctx, routeKey, alertType)`: returns the route that a route key belongs to, and the channel for the alert type (`types.RouteResolution`), using `GET /routes/match` of the API. Requires core v0.48.0 or later, configured with routes: other servers answer 404. `MatchRoute` works with both configuration formats
+- `WithRoutesMatchEndpoint`: the endpoint path used by `ResolveRoute` (default `routes/match`)
+
+### Changed
+- Requires `github.com/slackmgr/types` v0.24.0
+
 ## [0.10.0] - 2026-12-02
 
 ### Added

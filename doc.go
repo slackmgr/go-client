@@ -31,6 +31,8 @@
 //	    log.Printf("owned by %s", match.Rule.Owner)
 //	}
 //
+// [Client.ResolveRoute] does the same for a Slack Manager that is configured with routes.
+//
 // # Configuration
 //
 // All configuration is supplied as [Option] functions passed to [New].

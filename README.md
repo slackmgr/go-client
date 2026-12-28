@@ -92,6 +92,23 @@ if match.Matched && match.Rule.Owner != "" && match.MatchType != types.RouteMatc
 - `Pattern` is the exact value, prefix or regular expression of the rule that matched (empty for `matchAll`)
 - Requires the `config:read` scope when the API requires authentication. Retries, timeouts and errors (`*APIError`) work as for `Send`. A server without the endpoint answers 404
 
+If the Slack Manager is configured with routes (core v0.48.0 or later), `ResolveRoute` returns the route that a route key belongs to, and the channel for an alert type (`GET /routes/match`):
+
+```go
+res, err := c.ResolveRoute(ctx, "payments-api", "security") // alert type is optional
+if err != nil {
+    log.Fatal(err)
+}
+
+if res.Route != nil && res.Route.Owner != "" {
+    log.Printf("owned by %s (channel %s)", res.Route.Owner, res.Channel)
+}
+```
+
+- `Route` is `nil` if no route has a matching key. It depends on the route key only, not on the alert type
+- `Fallback` is `true` if the channel is a fallback channel, also when `Route` is set but has no channel for the alert type
+- A server that is configured with routing rules answers 404. `MatchRoute` works with both formats
+
 ## Migrating from the legacy client library
 
 `SendAlert(ctx, alert)` and `SendAlerts(ctx, alerts)` are available as deprecated wrappers around `Send`, matching the method names of the legacy client library. Alert constructors such as `types.NewErrorAlert()` work the same as in the legacy library.
@@ -122,7 +139,7 @@ All options are provided via `With*` constructor functions.
 | `WithAuthScheme(string)` | `"Bearer"` | Authentication scheme used with `WithAuthToken` and `WithAuthTokenSource` |
 | `WithBasicAuth(username, password string)` | — | HTTP Basic authentication (mutually exclusive with the other auth options) |
 | `WithTimeout(time.Duration)` | `30s` | Timeout of a single HTTP request, i.e. one attempt (1s–5min). A timed out attempt is retried |
-| `WithSendTimeout(time.Duration)` | `2m` | Maximum total time of `Send`/`SendWithResponse`/`MatchRoute`/`Ping`/`Connect`, including retries and waits, when the context has no deadline (0 disables, 1s–1h). A context deadline takes precedence |
+| `WithSendTimeout(time.Duration)` | `2m` | Maximum total time of `Send`/`SendWithResponse`/`MatchRoute`/`ResolveRoute`/`Ping`/`Connect`, including retries and waits, when the context has no deadline (0 disables, 1s–1h). A context deadline takes precedence |
 | `WithUserAgent(string)` | `"slack-manager-go-client/<version>"` | `User-Agent` header value. The default uses the module version from the build info (`dev` if unknown) |
 | `WithMaxIdleConns(int)` | `100` | Maximum idle connections across all hosts |
 | `WithMaxConnsPerHost(int)` | `10` | Maximum connections per host (max 100) |
@@ -133,6 +150,7 @@ All options are provided via `With*` constructor functions.
 | `WithAlertsEndpoint(string)` | `"alerts"` | API endpoint path for sending alerts |
 | `WithPingEndpoint(string)` | `"ping"` | API endpoint path for health checks |
 | `WithMappingsMatchEndpoint(string)` | `"mappings/match"` | API endpoint path used by `MatchRoute` |
+| `WithRoutesMatchEndpoint(string)` | `"routes/match"` | API endpoint path used by `ResolveRoute` |
 | `WithAlertClient(string)` | `""` | Client identifier (`Alert.Client`, e.g. the name of your monitoring tool) set on every sent alert that has none. The caller's alerts are not modified. Max 100 characters, checked by `Connect`. When empty, Slack Manager groups alerts by `Username` |
 
 ### Authentication

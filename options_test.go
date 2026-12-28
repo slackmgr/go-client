@@ -98,6 +98,10 @@ func TestNewClientOptions(t *testing.T) {
 		t.Errorf("expected mappingsMatchEndpoint=mappings/match, got %s", opts.mappingsMatchEndpoint)
 	}
 
+	if opts.routesMatchEndpoint != "routes/match" {
+		t.Errorf("expected routesMatchEndpoint=routes/match, got %s", opts.routesMatchEndpoint)
+	}
+
 	if opts.tlsConfig != nil {
 		t.Errorf("expected tlsConfig=nil, got %v", opts.tlsConfig)
 	}
@@ -820,6 +824,11 @@ func TestOptionsValidate(t *testing.T) {
 			modify:    func(o *Options) { o.mappingsMatchEndpoint = "" },
 			wantError: "mappingsMatchEndpoint must not be empty",
 		},
+		{
+			name:      "empty routesMatchEndpoint",
+			modify:    func(o *Options) { o.routesMatchEndpoint = "" },
+			wantError: "routesMatchEndpoint must not be empty",
+		},
 	}
 
 	for _, tt := range tests {
@@ -1014,5 +1023,33 @@ func TestValidate_AlertClientLength(t *testing.T) {
 	err := opts.Validate()
 	if err == nil || !strings.Contains(err.Error(), "alertClient must not exceed") {
 		t.Errorf("expected alertClient length error, got: %v", err)
+	}
+}
+
+func TestWithRoutesMatchEndpoint(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{"valid endpoint", "v2/routes/match", "v2/routes/match"},
+		{"empty ignored", "", "routes/match"},
+		{"whitespace ignored", "   ", "routes/match"},
+		{"whitespace trimmed", "  api/routes/match  ", "api/routes/match"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			opts := newClientOptions()
+			WithRoutesMatchEndpoint(tt.input)(opts)
+
+			if opts.routesMatchEndpoint != tt.expected {
+				t.Errorf("expected routesMatchEndpoint=%s, got %s", tt.expected, opts.routesMatchEndpoint)
+			}
+		})
 	}
 }
