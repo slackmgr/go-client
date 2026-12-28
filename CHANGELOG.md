@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
 ### Added
 - `ResolveRoute(ctx, routeKey, alertType)`: returns the route that a route key belongs to, and the channel for the alert type (`types.RouteResolution`), using `GET /routes/match` of the API. Requires core v0.48.0 or later, configured with routes: other servers answer 404. `MatchRoute` works with both configuration formats
 - `WithRoutesMatchEndpoint`: the endpoint path used by `ResolveRoute` (default `routes/match`)
@@ -285,7 +287,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `WithTimeout`, `WithUserAgent`, `WithRequestHeader` options
 - `WithRequestLogger`, `WithRetryPolicy` options
 
-[Unreleased]: https://github.com/slackmgr/go-client/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/slackmgr/go-client/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/slackmgr/go-client/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/slackmgr/go-client/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/slackmgr/go-client/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/slackmgr/go-client/compare/v0.7.0...v0.8.0
