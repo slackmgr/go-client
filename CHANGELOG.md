@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-30
+
+### Added
+- `ResolveRoute` returns the optional domain of the route (`Route.Domain`). Requires core v0.51.0 or later: it is empty with older servers
+
+### Changed
+- Requires `github.com/slackmgr/types` v0.27.0. Alert clients need no changes. Applications that also use the database types in `types` must upgrade `core`, since the types moved there in v0.26.0
+
 ## [0.11.0] - 2026-12-28
 
 ### Added
@@ -287,7 +295,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `WithTimeout`, `WithUserAgent`, `WithRequestHeader` options
 - `WithRequestLogger`, `WithRetryPolicy` options
 
-[Unreleased]: https://github.com/slackmgr/go-client/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/slackmgr/go-client/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/slackmgr/go-client/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/slackmgr/go-client/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/slackmgr/go-client/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/slackmgr/go-client/compare/v0.8.0...v0.9.0
