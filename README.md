@@ -106,6 +106,7 @@ if res.Route != nil && res.Route.Owner != "" {
 ```
 
 - `Route` is `nil` if no route has a matching key. It depends on the route key only, not on the alert type
+- `Route.Owner` and `Route.Domain` are optional free text. `Domain` requires core v0.51.0 or later, and is not available with `MatchRoute`
 - `Fallback` is `true` if the channel is a fallback channel, also when `Route` is set but has no channel for the alert type
 - A server that is configured with routing rules answers 404. `MatchRoute` works with both formats
 

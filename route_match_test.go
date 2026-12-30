@@ -300,10 +300,10 @@ func TestResolveRoute(t *testing.T) {
 		{
 			name:      "route",
 			alertType: "security",
-			response: `{"routeKey":"payments/a&b","alertType":"security","route":{"name":"PAY","owner":"team-payments"},"matchType":"prefix",` +
+			response: `{"routeKey":"payments/a&b","alertType":"security","route":{"name":"PAY","owner":"team-payments","domain":"Commerce"},"matchType":"prefix",` +
 				`"key":"payments","fallback":false,"channelType":"security","channel":"C1234567890","channelName":"payments-security"}`,
 			want: &types.RouteResolution{
-				RouteKey: "payments/a&b", AlertType: "security", Route: &types.RouteResolutionRoute{Name: "PAY", Owner: "team-payments"},
+				RouteKey: "payments/a&b", AlertType: "security", Route: &types.RouteResolutionRoute{Name: "PAY", Owner: "team-payments", Domain: "Commerce"},
 				MatchType: types.RouteKeyMatchPrefix, Key: "payments", ChannelType: "security", Channel: "C1234567890", ChannelName: "payments-security",
 			},
 		},
