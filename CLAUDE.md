@@ -10,7 +10,7 @@ Go HTTP client library for the Slack Manager API. Wraps [resty](https://github.c
 
 ```bash
 make init              # Initialize modules (go mod tidy)
-make test              # Full test suite: gosec, fmt, test with race detection, vet
+make test              # Full test suite: gosec, govulncheck, fmt, test with race detection, vet
 make lint              # Run golangci-lint
 make lint-fix          # Auto-fix linting issues
 make bump-common-lib   # Update types package dependency to latest
@@ -23,20 +23,7 @@ go test -run TestName ./...
 
 ## Code Quality Requirements
 
-**CRITICAL:** Before committing any changes, you MUST ensure both `make test` and `make lint` pass without errors. This applies to ALL changes, regardless of who made them (human, Claude, or other tools/linters).
-
-```bash
-# Always run before committing:
-make test    # Must pass: gosec, go fmt, go test (with race detector), go vet
-make lint    # Must pass: golangci-lint with zero issues
-```
-
-If either command fails:
-1. Fix all reported issues
-2. Re-run both commands to verify
-3. Only commit after both pass
-
-This ensures code quality, prevents broken releases, and maintains consistency across the codebase.
+Before committing, `make test` and `make lint` must both pass with zero issues. This covers every change in the commit, whoever made it (human, Claude or a tool).
 
 ## Keeping README.md in Sync
 
@@ -46,10 +33,10 @@ After every code change, check whether `README.md` needs updating. The README is
 
 ### Process
 
-1. **Update `CHANGELOG.md` first** — this is MANDATORY before creating any tag.
-   - Review every commit since the last tagged commit: `git log <last-tag>..HEAD --oneline`
-   - Every commit MUST be considered and represented under the correct section (`Added`, `Changed`, `Fixed`, `Removed`)
-   - Add the new version section above `[Unreleased]` with today's date
+1. **Update `CHANGELOG.md` first**. Never tag without it.
+   - Review every commit since the last tagged commit: `git log <last-tag>..HEAD --oneline` (read the log, do not rely on memory)
+   - Every commit must be considered and represented under the correct section (`Added`, `Changed`, `Fixed`, `Removed`)
+   - Add the new version section below `[Unreleased]` with today's date
    - Update the comparison links at the bottom of the file
 
 2. **Commit the changelog:**
@@ -77,11 +64,6 @@ Follows [Semantic Versioning](https://semver.org/):
 - **Patch** (`Z`): bug fixes, CI/infra changes, documentation updates
 - **Minor** (`Y`): new backwards-compatible features or functionality
 - **Major** (`X`): breaking changes to the public API
-
-### Rules
-
-- **NEVER** create a tag without updating `CHANGELOG.md` first
-- **ALWAYS** review all commits since the last tag — do not rely on memory or summaries
 
 ## Architecture
 
